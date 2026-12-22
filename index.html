@@ -11,8 +11,16 @@
     <h1>Hello, Docker! 🐳</h1>
     <p>This simple website is running inside an Nginx Docker container.</p>
     <button id="helloButton">Click me</button>
+    <p id="clickCount" aria-live="polite">Clicks: 0</p>
     <p id="message" aria-live="polite"></p>
   </main>
+  <script>
+    let clicks = 0;
+    document.getElementById("helloButton").addEventListener("click", () => {
+      clicks += 1;
+      document.getElementById("clickCount").textContent = `Clicks: ${clicks}`;
+    });
+  </script>
   <script src="script.js"></script>
 </body>
 </html>
