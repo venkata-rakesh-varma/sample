@@ -1,5 +1,5 @@
 
-name: Docker CI/CD Pipeline
+name: Docker CI/CD - AWS EC2 Deployment
 
 on:
   push:
@@ -7,27 +7,51 @@ on:
       - main
 
 jobs:
-  docker-build-push:
+  build-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout source code
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # 2. Setup Docker
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # 3. Login to Docker Hub
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
+      # 4. Build and push image
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: |
-            ${{ secrets.DOCKER_USERNAME }}/simple-html-site:latest
-            ${{ secrets.DOCKER_USERNAME }}/simple-html-site:${{ github.sha }}
+            rakeshvarma200529/simple-html-site:latest
+            rakeshvarma200529/simple-html-site:${{ github.sha }}
+
+      # 5. Connect to EC2 and deploy
+      - name: Deploy to AWS EC2
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            sudo docker pull rakeshvarma200529/simple-html-site:latest
+
+            sudo docker rm -f html-container || true
+
+            sudo docker run -d \
+              --name html-container \
+              --restart unless-stopped \
+              -p 8080:80 \
+              rakeshvarma200529/simple-html-site:latest
+
+            sudo docker ps
